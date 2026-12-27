@@ -1,5 +1,13 @@
 # ComfyUI Modal Serverless
 
+![Modal OneClick — ComfyUI Workers](img/banner.jpg)
+
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)](#deploy)
+[![Modal](https://img.shields.io/badge/Modal-Serverless%20GPU-7c5cff)](https://modal.com)
+[![GPU](https://img.shields.io/badge/GPU-L40S%2048GB-009688)](#deploy)
+[![Images](https://img.shields.io/badge/images-mmh3%20%C2%B7%20ltx25%20%C2%B7%20qwen21-7c5cff)](#deploy)
+[![Discord](https://img.shields.io/discord/1578889783093231737?style=for-the-badge&logo=discord&logoColor=white&label=Discord&color=7c5cff)](https://discord.gg/kFJ26Hvazm) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20me-7c5cff?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/S6S21U9QDE)
+
 The Forge worker images ([runpod-minimax-h3](https://github.com/huchukato/runpod-minimax-h3),
 [runpod-ltx-25](https://github.com/huchukato/runpod-ltx-25),
 [runpod-qwen21](https://github.com/huchukato/runpod-qwen21)) served on
@@ -46,7 +54,9 @@ when the worker is ready to take jobs.
 Env knobs: `FORGE_IMAGE` (worker family tag: `mmh3` · `ltx25` · `qwen21`),
 `FORGE_GPU` (default `L40S`), `FORGE_VOLUME`, `FORGE_APP`,
 `FORGE_MIN_CONTAINERS` (1 = always warm), `FORGE_SCALEDOWN_S` (default 600),
-`HF_TOKEN` (gated downloads), `VOLUME_AUTOPOPULATE=false` (skip model sync).
+`HF_TOKEN` (gated downloads), `FORGE_TOKEN` (Bearer auth on `/run`,
+`/status`, `/cancel` — `/healthz` stays open),
+`VOLUME_AUTOPOPULATE=false` (skip model sync).
 
 ## Build the image
 

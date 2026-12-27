@@ -42,13 +42,20 @@ runpod.serverless.progress_update = _capture_progress
 
 import handler  # noqa: E402
 
-from fastapi import FastAPI, HTTPException, Request  # noqa: E402
+from fastapi import Depends, FastAPI, HTTPException, Request  # noqa: E402
 
 # Mirrors the `if __name__ == "__main__"` block in handler.py — importing the
 # module alone does not boot ComfyUI.
 threading.Thread(target=handler._boot_in_bg, daemon=True).start()
 
 app = FastAPI(title="forge-modal-worker")
+
+_FORGE_TOKEN = os.environ.get("FORGE_TOKEN", "")
+
+
+def _auth(request: Request):
+    if _FORGE_TOKEN and request.headers.get("authorization") != f"Bearer {_FORGE_TOKEN}":
+        raise HTTPException(status_code=401, detail="unauthorized")
 
 
 async def _run_job(job_id: str, job: dict) -> None:
@@ -70,7 +77,7 @@ def _prune_jobs() -> None:
         _JOBS.pop(done.pop(0), None)
 
 
-@app.post("/run")
+@app.post("/run", dependencies=[Depends(_auth)])
 async def run(request: Request):
     body = await request.json()
     job_id = uuid.uuid4().hex
@@ -83,7 +90,7 @@ async def run(request: Request):
     return {"id": job_id, "status": "IN_QUEUE"}
 
 
-@app.get("/status/{job_id}")
+@app.get("/status/{job_id}", dependencies=[Depends(_auth)])
 async def status(job_id: str):
     entry = _JOBS.get(job_id)
     if entry is None:
@@ -106,7 +113,7 @@ async def status(job_id: str):
     return resp
 
 
-@app.post("/cancel/{job_id}")
+@app.post("/cancel/{job_id}", dependencies=[Depends(_auth)])
 async def cancel(job_id: str):
     entry = _JOBS.get(job_id)
     if entry is None:
