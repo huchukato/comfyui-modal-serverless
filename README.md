@@ -19,6 +19,14 @@ is billed to them (Modal's free credit covers a decent amount of testing),
 and [ForgeHub](https://github.com/huchukato/ForgeHub) talks to the deployed
 URL with the exact protocol it already uses for RunPod serverless endpoints.
 
+## Run it from ForgeHub
+
+[![Download ForgeHub](https://raw.githubusercontent.com/huchukato/runpod-minimax-h3/main/media/forgehub-release.jpeg)](https://github.com/huchukato/ForgeHub/releases/latest)
+
+Download the app, then come back here to deploy your worker — you'll paste its
+URL in **Settings → Modal**, flip the provider switch to **Modal**, launch a
+recipe.
+
 ## How it works
 
 ```
@@ -37,41 +45,42 @@ ForgeHub ── POST /run {input:{workflow,params,images,video}} ──▶ worke
   materializes ComfyUI onto the Modal Volume, writes `extra_model_paths.yaml`,
   runs `populate-volume.sh` (models auto-download on first boot — ~94 GB for
   mmh3, resumable), then execs the HTTP layer.
-- `Dockerfile` layers this on top of a **locally-built** worker image.
 - `modal_app.py` is the deployable Modal app (`@modal.web_server` on the API).
 
 ## Deploy
 
 ```bash
-pip install modal && modal setup
-FORGE_IMAGE=huchukato/comfyui-modal-serverless:mmh3 modal deploy modal_app.py
-# → https://<you>--comfyui-modal-worker-api.<region>.modal.run
+pip install modal && modal token new   # one-time: opens the browser for login
+./deploy.sh          # deploys all three families (mmh3 · ltx25 · qwen21)
+./deploy.sh mmh3     # or just one — deploy.bat does the same on Windows
 ```
 
-First boot is long (model download). `GET /healthz` reports `comfy: true`
-when the worker is ready to take jobs.
+Each family becomes its own Modal app (`comfyui-<family>-worker`) on your own
+account, and the script prints the URLs to paste into
+**ForgeHub → Settings → Modal** (`https://<you>--comfyui-<family>-worker-api.<region>.modal.run`).
+Leave a field empty for families you don't deploy.
+
+First boot is long (model download onto the auto-created volume). `GET /healthz`
+reports `comfy: true` when the worker is ready to take jobs.
+
+Manual equivalent:
+
+```bash
+FORGE_APP=comfyui-mmh3-worker \
+FORGE_IMAGE=huchukato/comfyui-modal-serverless:mmh3 \
+  modal deploy modal_app.py
+```
 
 Env knobs: `FORGE_IMAGE` (worker family tag: `mmh3` · `ltx25` · `qwen21`),
 `FORGE_GPU` (default `L40S`), `FORGE_VOLUME`, `FORGE_APP`,
 `FORGE_MIN_CONTAINERS` (1 = always warm), `FORGE_SCALEDOWN_S` (default 600),
 `HF_TOKEN` (gated downloads), `FORGE_TOKEN` (Bearer auth on `/run`,
-`/status`, `/cancel` — `/healthz` stays open),
-`VOLUME_AUTOPOPULATE=false` (skip model sync).
+`/status`, `/cancel` — `/healthz` stays open; `deploy.sh` inherits it — set
+it before deploying and paste the same value in ForgeHub → Settings → Modal
+→ Auth token), `VOLUME_AUTOPOPULATE=false` (skip model sync).
 
-## Build the image
+## Images
 
-Done by `one_script_to_build_them_all.sh` in
-[ComfyUI-Garage](https://github.com/huchukato/ComfyUI-Garage): it builds the
-worker repo's Dockerfile locally and layers this repo's files on top:
-
-```bash
-./one_script_to_build_them_all.sh sl-mmh3   # → huchukato/comfyui-modal-serverless:mmh3
-```
-
-Manually:
-
-```bash
-docker build -t sl-base-mmh3 ../runpod-minimax-h3
-docker build --build-arg WORKER_IMAGE=sl-base-mmh3 \
-    -t huchukato/comfyui-modal-serverless:mmh3 --push .
-```
+Prebuilt and published on Docker Hub as
+`huchukato/comfyui-modal-serverless:{mmh3,ltx25,qwen21}` — deploy just pulls
+them, nothing to build.
